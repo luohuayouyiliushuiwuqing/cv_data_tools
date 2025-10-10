@@ -1,4 +1,6 @@
 import os
+
+from cv_data_tools.config import VIDEO2IMG_DEFAULTS
 from ..utils.logger import get_logger
 import cv2
 from pathlib import Path
@@ -46,7 +48,7 @@ def extract_frames_from_folder(folder_path, output_folder, interval=10):
     for video_name in os.listdir(folder_path):
         video_path = os.path.join(folder_path, video_name)
 
-        if not video_name.lower().endswith((".mp4", ".avi", ".mov", ".mkv", ".flv", ".wmv", ".webm", ".mpg", ".mpeg", ".m4v", ".3gp", ".stream")):
+        if not video_name.lower().endswith(tuple(VIDEO2IMG_DEFAULTS["video_format"])):
             continue
 
         output_frame_folder = os.path.join(output_folder, Path(video_name).stem)

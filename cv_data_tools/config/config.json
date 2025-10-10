@@ -1,12 +1,23 @@
 {
     "log": {
-        "dir": "/home/igs/.cv_data_tools_logs",
-        "level": "DEBUG"
+        "dir": "~/.cv_data_tools_logs",
+        "level": "INFO"
     },
-    "video": {
-        "interval": 5,
-        "prefix": "frame_",
-        "ext": ".jpg"
+    "video2img": {
+        "video_format": [
+            ".mp4",
+            ".avi",
+            ".mov",
+            ".mkv",
+            ".flv",
+            ".wmv",
+            ".webm",
+            ".mpg",
+            ".mpeg",
+            ".m4v",
+            ".3gp",
+            ".stream"
+        ]
     },
     "dataset": {
         "split_ratio": {
@@ -14,6 +25,5 @@
             "val": 0.2,
             "test": 0.0
         }
-    },
-    "debug": true
+    }
 }
