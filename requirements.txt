@@ -1,0 +1,4 @@
+colorlog
+click
+opencv-python
+numpy

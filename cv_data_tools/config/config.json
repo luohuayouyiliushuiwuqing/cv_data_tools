@@ -1,0 +1,19 @@
+{
+    "log": {
+        "dir": "/home/igs/.cv_data_tools_logs",
+        "level": "DEBUG"
+    },
+    "video": {
+        "interval": 5,
+        "prefix": "frame_",
+        "ext": ".jpg"
+    },
+    "dataset": {
+        "split_ratio": {
+            "train": 0.8,
+            "val": 0.2,
+            "test": 0.0
+        }
+    },
+    "debug": true
+}
