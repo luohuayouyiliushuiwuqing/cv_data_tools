@@ -68,4 +68,3 @@ LOG_FILE = LOG_DIR / f"cvtools_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log"
 
 # 其他配置项
 VIDEO2IMG_DEFAULTS = CONFIG["video2img"]
-DATASET_SPLIT_RATIO = CONFIG["dataset"]["split_ratio"]

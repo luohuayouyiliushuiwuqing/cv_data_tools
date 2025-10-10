@@ -18,12 +18,5 @@
             ".3gp",
             ".stream"
         ]
-    },
-    "dataset": {
-        "split_ratio": {
-            "train": 0.8,
-            "val": 0.2,
-            "test": 0.0
-        }
     }
 }

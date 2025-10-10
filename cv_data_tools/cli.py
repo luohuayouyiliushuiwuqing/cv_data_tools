@@ -1,11 +1,12 @@
 # coding: utf-8
 """
-CLI 工具入口
+CLI tool entry point
 """
 import os
 
 import click
 
+from cv_data_tools.operations import dataset_processing
 from cv_data_tools.utils.logger import get_logger
 from .operations import video_processing
 
@@ -20,19 +21,45 @@ def cli():
 
 
 @cli.command("video2img")
-@click.option("--input", "-i", required=True, type=str, help="输入视频/视频文件夹路径")
-@click.option("--output", "-o", required=True, type=str, help="输出图片文件夹")
-@click.option("--interval", "-n", default=10, type=int, help="每隔多少帧保存一次")
+@click.option("--input", "-i", required=True, type=str, help="Input video/video folder path")
+@click.option("--output", "-o", required=True, type=str, help="Output image folder")
+@click.option("--interval", "-n", default=10, type=int, help="Save every N frames")
 def video2img(input, output, interval):
     if not os.path.exists(input):
-        logger.error("输入路径不存在")
+        logger.error("Input path does not exist")
         return
     if os.path.isfile(input):
-        """从视频中抽帧保存为图片"""
+        """Extract frames from video and save as images"""
         video_processing.extract_frames_from_video(input, output, interval)
     elif os.path.isdir(input):
-        """从文件夹中所有视频中抽帧保存为图片"""
+        """Extract frames from all videos in folder and save as images"""
         video_processing.extract_frames_from_folder(input, output, interval)
+
+
+@cli.command("dataset_split")
+@click.option("--input", "-i", required=True, type=str, help="Input dataset folder path")
+@click.option("--output", "-o", required=True, type=str, help="Output dataset folder")
+@click.option("--train", "-t", default=0.8, type=float, help="Training set ratio")
+@click.option("--val", "-v", default=0.0, type=float, help="Validation set ratio")
+@click.option("--test", "-e", default=0.0, type=float, help="Test set ratio")
+def dataset_split(input, output, train, val, test):
+
+    if train + val + test != 1.0:
+        logger.warning("Training, validation and test set ratios must sum to 1.0")
+        val = 1.0 - train
+        test = 0.0
+        logger.warning(f"Setting training set ratio to {train}")
+        logger.warning(f"Setting validation set ratio to {val}")
+        logger.warning(f"Setting test set ratio to {test}")
+
+    if not os.path.exists(input):
+        logger.error("Input path does not exist")
+        return
+    if os.path.isdir(input):
+        """Split dataset into training, validation and test sets by ratio"""
+        dataset_processing.partition_dataset(input, output, train, val, test)
+    else:
+        logger.error("Input path is not a folder")
 
 
 if __name__ == "__main__":
