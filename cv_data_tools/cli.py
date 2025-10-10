@@ -62,5 +62,12 @@ def dataset_split(input, output, train, val, test):
         logger.error("Input path is not a folder")
 
 
+@cli.command("count_labls")
+@click.option("--input", "-i", default=".", type=str, help="Input path")
+def count_labels(input):
+    """Count labels in dataset"""
+    dataset_processing.count_labels(input)
+
+
 if __name__ == "__main__":
     cli()

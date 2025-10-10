@@ -1,4 +1,5 @@
 import os
+from typing import Dict, Tuple
 import random
 import shutil
 from cv_data_tools.utils.dataset_utils import get_valid_path, img_possible_names, label_possible_names
@@ -9,7 +10,7 @@ logger = get_logger()
 
 
 def copy_with_empty_label(src_img, src_label, dst_img, dst_label):
-    """复制图片和标签，如果标签不存在则创建空文件"""
+    """Copy image and label, create empty file if label doesn't exist"""
     shutil.copy(src_img, dst_img)
     if os.path.exists(src_label):
         shutil.copy(src_label, dst_label)
@@ -18,7 +19,6 @@ def copy_with_empty_label(src_img, src_label, dst_img, dst_label):
             pass
 
 
-#     print(f"数据集划分完成：总样本数 {total_count}，训练集 {train_count}，验证集 {val_count}")
 def partition_dataset(
     input,
     output,
@@ -27,22 +27,22 @@ def partition_dataset(
     test_ratio: float,
     seed: int = 42,
 ):
-    # 验证比例之和是否为1
+    # Verify if the sum of ratios equals 1
     if abs(train_ratio + val_ratio + test_ratio - 1.0) > 1e-6:
-        raise ValueError("训练集、验证集和测试集的比例之和必须为1")
+        raise ValueError("The sum of training, validation and test set ratios must be 1")
 
-    # 设置随机种子以确保可重复性
+    # Set random seed for reproducibility
     random.seed(seed)
 
-    # 获取实际存在的图像和标签文件夹路径
+    # Get actual image and label folder paths
     new_image_folder, _ = get_valid_path(input, img_possible_names)
     new_label_folder, _ = get_valid_path(input, label_possible_names)
 
     if not os.path.exists(new_image_folder) or not os.path.exists(new_label_folder):
-        logger.error("图像文件夹或标签文件夹不存在")
+        logger.error("Image folder or label folder does not exist")
         return
 
-    # 定义目标文件夹
+    # Define target folders
     train_image_folder = os.path.join(output, "images", "train")
     val_image_folder = os.path.join(output, "images", "val")
     test_image_folder = os.path.join(output, "images", "test")
@@ -50,7 +50,7 @@ def partition_dataset(
     val_label_folder = os.path.join(output, "labels", "val")
     test_label_folder = os.path.join(output, "labels", "test")
 
-    # 创建训练集、验证集和测试集文件夹
+    # Create train, validation and test set folders
     os.makedirs(train_image_folder, exist_ok=True)
     os.makedirs(val_image_folder, exist_ok=True)
     os.makedirs(test_image_folder, exist_ok=True)
@@ -58,13 +58,13 @@ def partition_dataset(
     os.makedirs(val_label_folder, exist_ok=True)
     os.makedirs(test_label_folder, exist_ok=True)
 
-    # 计数器
+    # Counters
     total_count = 0
     train_count = 0
     val_count = 0
     test_count = 0
 
-    # 遍历图片并划分
+    # Traverse images and partition
     for file_name in os.listdir(new_image_folder):
         if not file_name.endswith(".jpg"):
             continue
@@ -76,21 +76,64 @@ def partition_dataset(
 
         rand_val = random.random()
         if rand_val < train_ratio:
-            # 训练集
+            # Training set
             dst_img = os.path.join(train_image_folder, file_name)
             dst_label = os.path.join(train_label_folder, label_name)
             copy_with_empty_label(img_path, label_path, dst_img, dst_label)
             train_count += 1
         elif rand_val < train_ratio + val_ratio:
-            # 验证集
+            # Validation set
             dst_img = os.path.join(val_image_folder, file_name)
             dst_label = os.path.join(val_label_folder, label_name)
             copy_with_empty_label(img_path, label_path, dst_img, dst_label)
             val_count += 1
         else:
-            # 测试集
+            # Test set
             dst_img = os.path.join(test_image_folder, file_name)
             dst_label = os.path.join(test_label_folder, label_name)
             copy_with_empty_label(img_path, label_path, dst_img, dst_label)
             test_count += 1
-    logger.info(f"数据集划分完成：总样本数 {total_count}，训练集 {train_count}，验证集 {val_count}，测试集 {test_count}")
+    logger.info(
+        f"Dataset partition completed: Total samples {total_count}, Training set {train_count}, Validation set {val_count}, Test set {test_count}"
+    )
+
+
+def read_label_file(file_path: str) -> list[str]:
+    """Read single label file and return each line content (excluding empty lines)"""
+    with open(file_path, "r", encoding="utf-8") as f:
+        lines = [line.strip() for line in f if line.strip()]
+    return lines
+
+
+def count_classes_in_file(file_path: str) -> Dict[str, int]:
+    """Count class occurrences in a single label file"""
+    class_counts = {}
+    for line in read_label_file(file_path):
+        parts = line.split()
+        if parts:
+            class_id = parts[0]
+            class_counts[class_id] = class_counts.get(class_id, 0) + 1
+    return class_counts
+
+
+def merge_counts(total_counts: Dict[str, int], file_counts: Dict[str, int]) -> None:
+    """Merge single file statistics into total statistics"""
+    for class_id, count in file_counts.items():
+        total_counts[class_id] = total_counts.get(class_id, 0) + count
+
+
+def count_labels(label_folder_path: str):
+    """Count class occurrences in all label files in a folder"""
+    total_counts = {}
+    total_objects = 0
+
+    for file_name in os.listdir(label_folder_path):
+        if file_name.endswith(".txt"):
+            file_path = os.path.join(label_folder_path, file_name)
+            file_counts = count_classes_in_file(file_path)
+            merge_counts(total_counts, file_counts)
+            total_objects += sum(file_counts.values())
+
+    logger.info(f"Total objects: {total_objects}")
+    for class_id in sorted(total_counts.keys(), key=lambda x: int(x)):
+        logger.info(f"Class {class_id}: {total_counts[class_id]} objects")
