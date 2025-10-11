@@ -2,6 +2,8 @@ import os
 from typing import Dict, Tuple
 import random
 import shutil
+
+from cv2 import log
 from cv_data_tools.utils.dataset_utils import get_valid_path, img_possible_names, label_possible_names
 from cv_data_tools.utils.logger import get_logger
 
@@ -137,3 +139,32 @@ def count_labels(label_folder_path: str):
     logger.info(f"Total objects: {total_objects}")
     for class_id in sorted(total_counts.keys(), key=lambda x: int(x)):
         logger.info(f"Class {class_id}: {total_counts[class_id]} objects")
+
+
+def separate_empty_labels(label_folder_path: str, output_folder_path: str, remove_empty: bool = False):
+    if not os.path.exists(output_folder_path):
+        os.makedirs(output_folder_path)
+
+    # 获取实际存在的图像和标签文件夹路径
+    img_base_path, _ = get_valid_path(label_folder_path, img_possible_names)
+    label_base_path, _ = get_valid_path(label_folder_path, label_possible_names)
+    if img_base_path == "" or label_base_path == "":
+        logger.error("No valid image or label folder found.")
+        return
+
+    img_list = os.listdir(img_base_path)
+
+    count = 0
+    for img_name in img_list:
+        img_path = os.path.join(img_base_path, img_name)
+        txt_name = img_name.replace(".jpg", ".txt")
+        label_path = os.path.join(label_base_path, txt_name)
+        if os.path.exists(label_path) is False:
+            if remove_empty == True:
+                os.remove(img_path)
+                logger.debug(f"Removed {img_path}")
+            else:
+                shutil.move(img_path, os.path.join(output_folder_path, img_name))
+                logger.debug(f"Moved {img_path} to {output_folder_path}")
+            count += 1
+    logger.info(f"Found {count} images without labels")

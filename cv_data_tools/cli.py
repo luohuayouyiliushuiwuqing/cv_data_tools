@@ -62,8 +62,17 @@ def dataset_split(input, output, train, val, test):
         logger.error("Input path is not a folder")
 
 
+@cli.command("separate_empty_labels")
+@click.option("--input", "-i", required=True, type=str, help="Input path")
+@click.option("--output", "-o", required=True, type=str, help="Output path")
+@click.option("--remove", "-r", default="False", type=str, help="Empty label")
+def separate_empty_labels(input, output, remove):
+    """Separate empty labels from dataset"""
+    dataset_processing.separate_empty_labels(input, output, remove)
+
+
 @cli.command("count_labls")
-@click.option("--input", "-i", default=".", type=str, help="Input path")
+@click.option("--input", "-i", required=True, type=str, help="Input path")
 def count_labels(input):
     """Count labels in dataset"""
     dataset_processing.count_labels(input)

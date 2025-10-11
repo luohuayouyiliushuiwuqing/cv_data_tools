@@ -64,7 +64,7 @@ def get_logger(name: str = "cvtools") -> logging.Logger:
         )
     else:
         console_fmt = logging.Formatter(
-            "%(asctime)s | %(levelname)-6s | %(filename)s:%(lineno)d | %(message)s",
+            "%(asctime)s | %(levelname)-8s | %(filename)s:%(lineno)d | %(message)s",
             datefmt="%Y-%m-%d %H:%M:%S",
         )
 
@@ -111,7 +111,7 @@ def get_logger(name: str = "cvtools") -> logging.Logger:
     # ---------------------------
     # 🧩 启动提示
     # ---------------------------
-    logger.info(f"📜 Logger initialized (level={LOG_LEVEL}, color={'ON' if COLOR_AVAILABLE else 'OFF'}) → {LOG_FILE}")
+    logger.info(f"📜 Logger initialized (level={LOG_LEVEL}, color={'ON' if COLOR_AVAILABLE else 'OFF'})  → {LOG_FILE}")
     return logger
 
 

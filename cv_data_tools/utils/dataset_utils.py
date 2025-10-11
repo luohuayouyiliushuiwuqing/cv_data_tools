@@ -18,7 +18,7 @@ def get_valid_path(base_path, possible_names):
     """获取存在的文件夹路径"""
     for name in possible_names:
         path = os.path.join(base_path, name)
-        if os.path.exists(path) and os.path.isdir(path):
+        if os.path.isdir(path):
             return path, name
     logger.error("No valid path found in %s", base_path)
-    return None, None
+    return "", ""

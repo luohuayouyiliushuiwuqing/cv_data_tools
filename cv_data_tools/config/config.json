@@ -1,7 +1,7 @@
 {
     "log": {
         "dir": "~/.cv_data_tools_logs",
-        "level": "INFO"
+        "level": "DEBUG"
     },
     "video2img": {
         "video_format": [
