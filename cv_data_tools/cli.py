@@ -6,9 +6,11 @@ import os
 
 import click
 
-from cv_data_tools.operations import dataset_processing
+from cv_data_tools.operations import dataset_processing, video_processing
 from cv_data_tools.utils.logger import get_logger
-from .operations import video_processing
+from cv_data_tools.utils.shell import run_shell_async
+import argparse
+import asyncio
 
 
 logger = get_logger()
@@ -25,6 +27,7 @@ def cli():
 @click.option("--output", "-o", required=True, type=str, help="Output image folder")
 @click.option("--interval", "-n", default=10, type=int, help="Save every N frames")
 def video2img(input, output, interval):
+    """Extract frames from video and save as images"""
     if not os.path.exists(input):
         logger.error("Input path does not exist")
         return
@@ -43,7 +46,7 @@ def video2img(input, output, interval):
 @click.option("--val", "-v", default=0.0, type=float, help="Validation set ratio")
 @click.option("--test", "-e", default=0.0, type=float, help="Test set ratio")
 def dataset_split(input, output, train, val, test):
-
+    """Split dataset into training, validation and test sets"""
     if train + val + test != 1.0:
         logger.warning("Training, validation and test set ratios must sum to 1.0")
         val = 1.0 - train
@@ -65,17 +68,25 @@ def dataset_split(input, output, train, val, test):
 @cli.command("separate_empty_labels")
 @click.option("--input", "-i", required=True, type=str, help="Input path")
 @click.option("--output", "-o", required=True, type=str, help="Output path")
-@click.option("--remove", "-r", default="False", type=str, help="Empty label")
+@click.option("--remove", "-r", default="False", type=str, help="remove or move Empty label")
 def separate_empty_labels(input, output, remove):
     """Separate empty labels from dataset"""
     dataset_processing.separate_empty_labels(input, output, remove)
 
 
-@cli.command("count_labls")
+@cli.command("count_labels")
 @click.option("--input", "-i", required=True, type=str, help="Input path")
 def count_labels(input):
     """Count labels in dataset"""
     dataset_processing.count_labels(input)
+
+
+@cli.command("run-script")
+@click.option("--script", "-s", required=True, type=str, help="Script name")
+@click.option("--args", "-a", required=True, type=str, help="Arguments")
+def run_script(script, args):
+    """Run script"""
+    asyncio.run(run_shell_async(script, args))
 
 
 if __name__ == "__main__":

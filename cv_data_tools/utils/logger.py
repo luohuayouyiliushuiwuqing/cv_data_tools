@@ -7,7 +7,7 @@ logger.py
 import logging
 import sys
 
-from cv_data_tools.config import LOG_FILE, LOG_LEVEL
+from cv_data_tools.config.config import LOG_FILE, LOG_LEVEL
 
 # 默认日志目录（可改为项目的 logs 文件夹）
 # DEFAULT_LOG_DIR = Path.home() / ".cv_data_tools_logs"

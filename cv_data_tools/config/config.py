@@ -12,7 +12,8 @@ from datetime import datetime
 
 def load_default_config():
     """加载默认配置"""
-    config_path = Path(__file__).parent / "config/config.json"
+    config_path = Path(__file__).parent / "config.json"
+    print(f"加载默认配置文件: {config_path}")
     if config_path.exists():
         with open(config_path, "r", encoding="utf-8") as f:
             return json.load(f)
@@ -57,6 +58,9 @@ def merge_config(base, override):
 # =====================
 # 🧩 组装配置
 # =====================
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
 CONFIG = merge_config(load_default_config(), load_json_config())
 
 # 读取日志路径与文件

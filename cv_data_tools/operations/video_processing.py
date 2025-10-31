@@ -1,7 +1,7 @@
 import os
 
-from cv_data_tools.config import VIDEO2IMG_DEFAULTS
-from ..utils.logger import get_logger
+from cv_data_tools.config.config import VIDEO2IMG_DEFAULTS
+from cv_data_tools.utils.logger import get_logger
 import cv2
 from pathlib import Path
 
@@ -16,12 +16,12 @@ def extract_frames_from_video(video_path, output_folder, interval=10):
 
     if not video_path.exists():
         logger.error(f"Video not found: {video_path}")
-        raise FileNotFoundError(video_path)
+        # raise FileNotFoundError(video_path)
 
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
         logger.error(f"Cannot open video: {video_path}")
-        raise RuntimeError(f"Cannot open video: {video_path}")
+        # raise RuntimeError(f"Cannot open video: {video_path}")
 
     total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     fps = cap.get(cv2.CAP_PROP_FPS)

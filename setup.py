@@ -6,12 +6,7 @@ setup(
     description="Computer vision dataset and video processing toolkit",
     author="Gao Xiao Liu",
     packages=find_packages(),
-    install_requires=[
-        "opencv-python",
-        "click",
-        "colorlog",
-        "numpy",
-    ],
+    install_requires=["opencv-python", "click", "colorlog", "numpy", "paramiko", "tqdm", "zstandard"],
     entry_points={
         "console_scripts": [
             "cvtools=cv_data_tools.cli:cli",  # CLI命令名=模块路径:函数
