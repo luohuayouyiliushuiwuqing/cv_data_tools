@@ -8,7 +8,7 @@ if __name__ == "__main__":
 
     i = 0
 
-    dir = Path("./data/output_323_blur_bgfg")
+    dir = Path("./data/output_323_gamma_blur10")
     lb = dir / "labels"
     img = dir / "images"
     for label_name, image_name in zip(sorted(os.listdir(lb)), sorted(os.listdir(img))):
