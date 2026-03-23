@@ -7,18 +7,22 @@ import os
 if __name__ == "__main__":
 
     i = 0
-    w= 640
-    h=480
-    for label_name, image_name in zip(sorted(os.listdir("./data/output_320/labels")), sorted(os.listdir("./data/output_320/images"))):
 
-        label_path = Path("./data/output_320/labels") / label_name
-        image_path = Path("./data/output_320/images") / image_name
+    dir = Path("./data/output_323_blur_bgfg")
+    lb = dir / "labels"
+    img = dir / "images"
+    for label_name, image_name in zip(sorted(os.listdir(lb)), sorted(os.listdir(img))):
+
+        label_path = lb / label_name
+        image_path = img / image_name
         
         rois = []
         image = cv2.imread(image_path)
         if image is None:
             print(f"Error: 无法读取图像文件: {image_path}")
             continue
+
+        h, w = image.shape[:2]
 
         # get roi
         if os.path.exists(label_path):
@@ -45,9 +49,12 @@ if __name__ == "__main__":
         for class_id, x1, y1, x2, y2 in rois:
             # 在 ROI 区域绘制边界框
             cv2.rectangle(output_image, (x1, y1), (x2, y2), (255, 0, 0), 2)
-        cv2.imwrite(f"./temp/roi_{i:03d}.jpg", output_image)
         
-        i+=1
-        if i == 50:
-            print("已处理 50 张图像，停止示例运行。")
-            break
+        out = Path("./box") / dir.name
+        os.makedirs(out, exist_ok=True)
+        cv2.imwrite(out / f"{image_name.split('.')[0]}_box.jpg", output_image)
+        
+        # i+=1
+        # if i == 100:
+        #     print("已处理 100 张图像，停止示例运行。")
+        #     break

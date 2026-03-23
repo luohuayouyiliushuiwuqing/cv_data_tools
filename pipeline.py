@@ -4,6 +4,7 @@ import os
 import random
 import glob
 from pathlib import Path
+from get_bgs_fg import BackgroundForegroundExtractor
 
 class DroneDataAugmentor:
     def __init__(self, fg_dir, bg_dir, out_img_dir, out_label_dir, class_id=0):
@@ -12,18 +13,22 @@ class DroneDataAugmentor:
         self.out_img_dir = Path(out_img_dir)
         self.out_label_dir = Path(out_label_dir)
         self.class_id = class_id
+
+        # 初始化背景掩码提取器及缓存，避免重复调用模型进行推理
+        self.bg_extractor = BackgroundForegroundExtractor()
+        self.bg_mask_cache = {}
         
         self.out_img_dir.mkdir(parents=True, exist_ok=True)
         self.out_label_dir.mkdir(parents=True, exist_ok=True)
 
     def _transform_foreground(self, fg_rgba, mask, bg_h, bg_w):
         """对前景和Mask执行严格一致的仿射变换，并基于Mask进行紧凑裁剪"""
-        # 1. 尺度约束：确保无人机面积不超过背景面积的 15%
+        # 1. 尺度约束：确保无人机面积不超过背景面积的 3%
         bg_area = bg_h * bg_w
         fg_area = fg_rgba.shape[0] * fg_rgba.shape[1]
         
         # 计算最大允许缩放比例
-        max_scale = np.sqrt((0.05 * bg_area) / fg_area)
+        max_scale = np.sqrt((0.03 * bg_area) / fg_area)
         scale = random.uniform(0.1, min(max_scale, 1.0)) # 随机缩放
         
         # 2. 旋转
@@ -36,8 +41,9 @@ class DroneDataAugmentor:
         # 计算旋转后的新边界尺寸
         cos = np.abs(M[0, 0])
         sin = np.abs(M[0, 1])
-        new_w = int((h * sin) + (w * cos))
-        new_h = int((h * cos) + (w * sin))
+        # 加入足够的 Padding 以防止运动模糊拖影被截断
+        new_w = int((h * sin) + (w * cos)) + 60
+        new_h = int((h * cos) + (w * sin)) + 60
         M[0, 2] += (new_w / 2) - center[0]
         M[1, 2] += (new_h / 2) - center[1]
         
@@ -47,6 +53,40 @@ class DroneDataAugmentor:
                                           flags=cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT, 
                                           borderValue=0)
         
+        # 增加运动模糊 (例如设定 30% 的概率触发)
+        if random.random() < 1.0:
+            # degree = random.randint(10, 15)  # 模糊强度 (拖影长度)
+            degree = 5
+            angle_blur = random.uniform(0, 360)
+            
+            M_blur = cv2.getRotationMatrix2D((degree / 2.0, degree / 2.0), angle_blur, 1)
+            motion_blur_kernel = np.zeros((degree, degree), dtype=np.float32)
+            motion_blur_kernel[degree // 2, :] = 1.0  # 在核中心生成一条水平直线
+            motion_blur_kernel = cv2.warpAffine(motion_blur_kernel, M_blur, (degree, degree))
+            kernel_sum = np.sum(motion_blur_kernel)
+            if kernel_sum > 0:
+                motion_blur_kernel = motion_blur_kernel / kernel_sum
+                
+                # 1. 先将原图 RGB 预乘 Alpha，防止 RGB 模糊时混入黑色背景产生黑边
+                fg_float = transformed_fg.astype(np.float32)
+                alpha_norm = fg_float[:, :, 3:] / 255.0
+                fg_float[:, :, :3] = fg_float[:, :, :3] * alpha_norm
+                
+                # 2. 对预乘后的图像进行统一模糊
+                blurred_fg = cv2.filter2D(fg_float, -1, motion_blur_kernel, borderType=cv2.BORDER_CONSTANT)
+                
+                # 3. 取消预乘，恢复准确的 RGB 颜色
+                blur_rgb = blurred_fg[:, :, :3]
+                blur_alpha = blurred_fg[:, :, 3:]
+                
+                with np.errstate(divide='ignore', invalid='ignore'):
+                    unpremultiplied_rgb = np.where(blur_alpha > 0, blur_rgb / (blur_alpha / 255.0), 0)
+                
+                # 回写处理后的图像
+                transformed_fg[:, :, :3] = np.clip(unpremultiplied_rgb, 0, 255).astype(np.uint8)
+                transformed_fg[:, :, 3] = np.clip(blur_alpha[:, :, 0], 0, 255).astype(np.uint8)
+                transformed_mask = transformed_fg[:, :, 3]
+
         # 3. 基于新 Mask 提取最小外接矩形进行紧凑裁剪，丢弃无效黑边
         coords = cv2.findNonZero(transformed_mask)
         if coords is None:
@@ -114,6 +154,10 @@ class DroneDataAugmentor:
         
         # 3. 可选：使用 Sigmoid 使得过渡更自然（消除线性转折感）
         # alpha = 1 / (1 + np.exp(-10 * (alpha - 0.5)))
+        
+        # 结合原始 mask 的 Alpha 值，以正确渲染运动模糊带有的半透明拖影
+        mask_alpha = mask.astype(np.float32) / 255.0
+        alpha = alpha * mask_alpha
         
         alpha = np.expand_dims(alpha, axis=-1)
 
@@ -188,19 +232,33 @@ class DroneDataAugmentor:
                 
             h_f, w_f = fg_crop.shape[:2]
             
-            # 2. 空间先验约束：中心点限制在上 2/3 区域
-            max_y_center = int(bg_h * 2 / 3)
+            # 2. 空间先验约束：获取背景的前景掩码（使用缓存加速）
+            if bg_path not in self.bg_mask_cache:
+                self.bg_mask_cache[bg_path] = self.bg_extractor.extract_occlusion_mask(bg_path)
+            bg_mask = self.bg_mask_cache[bg_path]
             
-            # 计算合法的粘贴边界，确保整个目标都在背景内，且中心点符合空间先验
-            min_y = 0
-            max_y_offset = min(bg_h - h_f, max_y_center - h_f // 2)
-            max_x_offset = bg_w - w_f
+            # 提取掩码中为白色（前景）的坐标点
+            valid_y, valid_x = np.where(bg_mask > 0)
             
-            if max_y_offset <= min_y or max_x_offset <= 0:
-                continue # 前景过大或背景过小导致无法满足条件
+            half_w = w_f // 2
+            half_h = h_f // 2
+            max_y_center = int(bg_h * 2 / 3) # 去掉原有的上 2/3 约束
+            
+            # 过滤坐标：中心点不能导致贴图越界，且中心点必须在画面上 2/3 区域
+            valid_condition = (valid_y >= half_h) & (valid_y < bg_h - (h_f - half_h)) & \
+                            (valid_x >= half_w) & (valid_x < bg_w - (w_f - half_w))
+                            # (valid_y <= max_y_center)
+                            
+            valid_y = valid_y[valid_condition]
+            valid_x = valid_x[valid_condition]
+            
+            if len(valid_y) == 0:
+                continue # 找不到既在白色掩码区域，又满足边界条件的位置，跳过当前生成
                 
-            y_offset = random.randint(min_y, max_y_offset)
-            x_offset = random.randint(0, max_x_offset)
+            # 从合法的掩码区域随机选取一个中心点，并换算为 top-left 的 offset
+            idx = random.randint(0, len(valid_y) - 1)
+            y_offset = valid_y[idx] - half_h
+            x_offset = valid_x[idx] - half_w
             
             # 3. 图像融合
             try:
@@ -229,8 +287,8 @@ if __name__ == "__main__":
     augmentor = DroneDataAugmentor(
         fg_dir="./masks_150+_guolv_nofat", 
         bg_dir="./bg_demo_200", 
-        out_img_dir="./data/output_323/images", 
-        out_label_dir="./data/output_323/labels",
+        out_img_dir="./data/output_323_blur_bgfg/images", 
+        out_label_dir="./data/output_323_blur_bgfg/labels",
         class_id=0
     )
     # 生成 1000 张增强数据
