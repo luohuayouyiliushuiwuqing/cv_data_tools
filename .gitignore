@@ -1,0 +1,6 @@
+*.jpg
+*.png
+*.txt
+models/
+__pycache__
+.vscode
