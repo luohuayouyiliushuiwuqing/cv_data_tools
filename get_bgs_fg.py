@@ -7,14 +7,14 @@ import cv2
 class BackgroundForegroundExtractor:
     def __init__(self):
         # 初始化 SegFormer 模型 (B5 是较大模型，精度高，B0速度快)
-        # 推荐使用在 ADE20K 协议上训练的模型，该协议包含丰富的室外类别
+        # 使用在 ADE20K 协议上训练的模型，该协议包含丰富的室外类别
 
-        # self.processor = SegformerImageProcessor.from_pretrained("nvidia/segformer-b5-finetuned-ade-640-640")
-        # self.model = SegformerForSemanticSegmentation.from_pretrained("nvidia/segformer-b5-finetuned-ade-640-640")
+        # 自动下载
         # self.processor = SegformerImageProcessor.from_pretrained("nvidia/segformer-b0-finetuned-ade-512-512")
         # self.model = SegformerForSemanticSegmentation.from_pretrained("nvidia/segformer-b0-finetuned-ade-512-512")
 
-        model_path = "/home/igs/bg_aug/models/segformer-b0"
+        # 使用download_model脚本手动下载
+        model_path = "./models/segformer-b0"
         self.processor = SegformerImageProcessor.from_pretrained(model_path, local_files_only=True)
         self.model = SegformerForSemanticSegmentation.from_pretrained(model_path, local_files_only=True)
 
@@ -51,7 +51,7 @@ class BackgroundForegroundExtractor:
 # 使用示例
 if __name__ == "__main__":
     extractor = BackgroundForegroundExtractor()
-    bg_path = "./bg_demo_200/crash_004_000460.jpg"
+    bg_path = "./bg_demo/000850.jpg"
     occlusion_mask = extractor.extract_occlusion_mask(bg_path)
     
     # 保存查看效果

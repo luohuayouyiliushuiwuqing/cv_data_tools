@@ -7,12 +7,21 @@ from pathlib import Path
 from get_bgs_fg import BackgroundForegroundExtractor
 
 class DroneDataAugmentor:
-    def __init__(self, fg_dir, bg_dir, out_img_dir, out_label_dir, class_id=0):
+    """
+    将前景与背景进行融合，实现数据增强
+    fg_dir: front ground dir
+    bg_dir: background dir
+    out_img_dir: output image dir
+    out_label_dir: output label dir
+    """
+    
+    def __init__(self, fg_dir, bg_dir, out_img_dir, out_label_dir, class_id = 0):
         self.fg_paths = glob.glob(os.path.join(fg_dir, '*.png')) # 假定前景为带有 Alpha 的 PNG
         self.bg_paths = glob.glob(os.path.join(bg_dir, '*.jpg'))
         self.out_img_dir = Path(out_img_dir)
         self.out_label_dir = Path(out_label_dir)
         self.class_id = class_id
+
 
         # 初始化背景掩码提取器及缓存，避免重复调用模型进行推理
         self.bg_extractor = BackgroundForegroundExtractor()
@@ -32,7 +41,7 @@ class DroneDataAugmentor:
         scale = random.uniform(0.1, min(max_scale, 1.0)) # 随机缩放
         
         # 2. 旋转
-        angle = random.uniform(-30, 30)
+        angle = random.uniform(-15, 15)
         
         h, w = fg_rgba.shape[:2]
         center = (w // 2, h // 2)
@@ -53,10 +62,10 @@ class DroneDataAugmentor:
                                           flags=cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT, 
                                           borderValue=0)
         
-        # 增加运动模糊 (例如设定 30% 的概率触发)
+        # 增加运动模糊 
         if random.random() < 1.0:
             # degree = random.randint(10, 15)  # 模糊强度 (拖影长度)
-            degree = 8
+            degree = 5
             angle_blur = random.uniform(0, 360)
             
             M_blur = cv2.getRotationMatrix2D((degree / 2.0, degree / 2.0), angle_blur, 1)
@@ -98,38 +107,7 @@ class DroneDataAugmentor:
         
         return cropped_fg, cropped_mask
 
-    # def _blend_images(self, bg, fg_crop, mask_crop, x_offset, y_offset):
-    #     """图像融合策略：70% 泊松，30% Alpha羽化"""
-    #     h_f, w_f = fg_crop.shape[:2]
-    #     h_b, w_b = bg.shape[:2]
-        
-    #     # 提取 RGB
-    #     fg_rgb = fg_crop[:, :, :3]
-        
-    #     # 异常处理：边界越界检查，防止泊松融合崩溃
-    #     if x_offset < 0 or y_offset < 0 or x_offset + w_f > w_b or y_offset + h_f > h_b:
-    #         raise ValueError("Foreground is out of background bounds.")
-
-    #     roi = bg[y_offset:y_offset+h_f, x_offset:x_offset+w_f]
-    #     blended_bg = bg.copy()
-
-    #     rand_prob = random.random()
-        
-    #     if rand_prob < 0.70:
-    #         # 泊松融合 (Seamless Clone)
-    #         center = (x_offset + w_f // 2, y_offset + h_f // 2)
-    #         try:
-    #             # 泊松融合要求 mask 为 8-bit 单通道
-    #             blended_bg = cv2.seamlessClone(fg_rgb, bg, mask_crop, center, cv2.NORMAL_CLONE)
-    #         except cv2.error:
-    #             # 异常降级：如果边缘碰到背景边缘导致泊松失败，退化为 Alpha 融合
-    #             blended_bg = self._alpha_blend(bg, fg_rgb, mask_crop, roi, x_offset, y_offset, w_f, h_f)
-    #     else:
-    #         # Alpha 融合 + 边缘羽化
-    #         blended_bg = self._alpha_blend(bg, fg_rgb, mask_crop, roi, x_offset, y_offset, w_f, h_f)
-            
-    #     return blended_bg
-
+    
     def _blend_images(self, bg, fg_crop, mask, x_offset, y_offset, edge_width=2):
         """
         仅在边缘带执行润滑处理，保持无人机主体纹理绝对实体化。
@@ -263,7 +241,6 @@ class DroneDataAugmentor:
         bg_laplacian_var = cv2.Laplacian(bg_gray, cv2.CV_64F).var()
 
         # 清晰度阈值：低于 150 认为存在一定程度的模糊或低分辨率现象
-        # （此阈值可根据你的开源风景图库的整体画质进行微调）
         BLUR_THRESHOLD = 150.0
 
         if bg_laplacian_var < BLUR_THRESHOLD:
@@ -381,31 +358,14 @@ class DroneDataAugmentor:
 
 # 使用示例
 if __name__ == "__main__":
-    augmentor = DroneDataAugmentor(
-        fg_dir="./outs", 
-        bg_dir="./bg_demo_200", 
-        out_img_dir="./data/output_323_gamma_blur10/images", 
-        out_label_dir="./data/output_323_gamma_blur10/labels",
-        class_id=0
-    )
-    # 生成 1000 张增强数据
-    augmentor.process_batch(200)
-
-
-    # 单步调试前景变换
-    # auger = DroneDataAugmentor(
-    #     fg_dir="./masks_150+_guolv_nofat/52_mask_mask.png", 
-    #     bg_dir="./bg_demo_200", 
-    #     out_img_dir="./data/output_320/images", 
-    #     out_label_dir="./data/output_320/labels",
-    # )
-    # bg = cv2.imread("./bg_demo_200/000120.jpg")
-    # fg = cv2.imread("./masks_150+_guolv_nofat/VS_P4455_mask_mask.png",
-    #                   cv2.IMREAD_UNCHANGED)
-    # bg_h, bg_w = bg.shape[:2]
-    # mask = fg[:, :, 3] # 提取 Alpha 通道作为原始 Mask
-    # a,b=auger._transform_foreground(fg, mask, bg_h, bg_w)
-    # cv2.imwrite("./a.png", a)
-    # cv2.imwrite("./b.jpg", b)
     
-    # print(a.shape, b.shape)
+    out_dir = Path("./output_demo")
+    
+    augmentor = DroneDataAugmentor(
+        fg_dir="./uav_fg_5demo", 
+        bg_dir="./bg_demo", 
+        out_img_dir= out_dir / "images", 
+        out_label_dir= out_dir / "labels",
+    )
+    # 生成10张
+    augmentor.process_batch(10)

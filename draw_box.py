@@ -1,23 +1,19 @@
-
-
 import cv2
 from pathlib import Path
 import os
 
 if __name__ == "__main__":
 
-    i = 0
-
-    dir = Path("./data/output_323_gamma_blur10")
+    dir = Path("./output_demo")
     lb = dir / "labels"
     img = dir / "images"
-    for label_name, image_name in zip(sorted(os.listdir(lb)), sorted(os.listdir(img))):
+    for image_name in os.listdir(img):
 
-        label_path = lb / label_name
         image_path = img / image_name
+        label_path = lb / image_path.with_suffix(".txt").name
         
         rois = []
-        image = cv2.imread(image_path)
+        image = cv2.imread(image_path, cv2.IMREAD_UNCHANGED)
         if image is None:
             print(f"Error: 无法读取图像文件: {image_path}")
             continue
@@ -41,20 +37,19 @@ if __name__ == "__main__":
                     roi_y2 = int((y_center + height / 2) * h)
                     rois.append((class_id, roi_x1, roi_y1, roi_x2, roi_y2))
         else:
-            print(f"Warning: 标签文件不存在: {label_path}, 将处理整个图像")
+            print(f"标签不存在:{label_path}")
             rois.append((0, 0, 0, w, h)) # 如果没有标签，处理整个图像 (类别默认0)              
 
         # 准备输出图像（在原图上绘制）
         output_image = image.copy()
         for class_id, x1, y1, x2, y2 in rois:
-            # 在 ROI 区域绘制边界框
-            cv2.rectangle(output_image, (x1, y1), (x2, y2), (255, 0, 0), 2)
+            if x1 == 0 and y1 == 0 and x2 == w and y2 == h:
+                continue
+            else:
+                # 在 ROI 区域绘制边界框
+                cv2.rectangle(output_image, (x1, y1), (x2, y2), (255, 0, 0), 2)
         
         out = Path("./box") / dir.name
         os.makedirs(out, exist_ok=True)
         cv2.imwrite(out / f"{image_name.split('.')[0]}_box.jpg", output_image)
         
-        # i+=1
-        # if i == 100:
-        #     print("已处理 100 张图像，停止示例运行。")
-        #     break

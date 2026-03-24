@@ -18,7 +18,7 @@ class FGCreator:
     采用线程并发提高gpu利用率
     in:
     image_dir_path: pics dir
-    sam_model_path: model dir (downloaded by download_model.py)
+    sam_model_path: sam model dir 
     output_dir: default ./uav_fg
     nums: generates how many images, default np.inf
     out:
@@ -224,7 +224,8 @@ class FGCreator:
     
 if __name__ == "__main__":
     img_dir = "./pics/fold_3"
-    sam_model_path = "/home/igs/CompactObjective/models/sam/sam2.1_b.pt"
+    sam_model_path = "/home/igs/CompactObjective/models/sam/sam2.1_b.pt" #需自行下载
+    # https://github.com/ultralytics/assets/releases/download/v8.4.0/sam2.1_b.pt
     
-    worker = FGCreator(img_dir, sam_model_path, output_dir="./uav_fg_fold3", nums=100)
+    worker = FGCreator(img_dir, sam_model_path, output_dir="./uav_fg_5demo", nums=5)
     worker.batch()
