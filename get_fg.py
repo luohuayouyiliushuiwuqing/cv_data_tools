@@ -223,7 +223,7 @@ class FGCreator:
             
     
 if __name__ == "__main__":
-    img_dir = "./pics/fold_3"
+    img_dir = "./pic"
     sam_model_path = "/home/igs/CompactObjective/models/sam/sam2.1_b.pt" #需自行下载
     # https://github.com/ultralytics/assets/releases/download/v8.4.0/sam2.1_b.pt
     
