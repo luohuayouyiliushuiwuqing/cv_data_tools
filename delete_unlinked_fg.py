@@ -29,7 +29,7 @@ def filter_disconnected_foregrounds(fg_dir, output_dir):
         valid_components = 0
         for i in range(1, num_labels):
             area = stats[i, cv2.CC_STAT_AREA]
-            if area > 2:  # 容忍 10 像素以下的孤立噪点
+            if area > 2:  # 容忍 2 像素以下的孤立噪点
                 valid_components += 1
                 
         if valid_components > 1:
@@ -42,6 +42,6 @@ def filter_disconnected_foregrounds(fg_dir, output_dir):
     print(f"\n过滤完成！保留了 {kept_count} 张完整图片，删除了 {removed_count} 张非联通图片。")
 
 if __name__ == "__main__":
-    # 指向你的前景图片目录
+    # 指向前景图片目录
     fg_directory = "./masks_150+_guolv_nofat"
     filter_disconnected_foregrounds(fg_directory, "./outs")
