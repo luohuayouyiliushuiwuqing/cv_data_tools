@@ -122,11 +122,11 @@ class FGCreator:
                     mask = clean_mask
 
                     # 填充小孔洞
-                    contours, hierarchy = cv2.findContours(mask, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
-                    if hierarchy is not None:
-                        for i in range(len(contours)):
-                            if hierarchy[0][i][3] != -1 and cv2.contourArea(contours[i]) < 5:
-                                cv2.drawContours(mask, [contours[i]], 0, 255, -1)
+                    # contours, hierarchy = cv2.findContours(mask, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
+                    # if hierarchy is not None:
+                    #     for i in range(len(contours)):
+                    #         if hierarchy[0][i][3] != -1 and cv2.contourArea(contours[i]) < 5:
+                    #             cv2.drawContours(mask, [contours[i]], 0, 255, -1)
 
                     # 第 2 次连通域：复用刚才洗净的 mask 判断碎片分离度，无需再次提取/阈值化！
                     num_labels, labels, stats, centroids = cv2.connectedComponentsWithStats(mask, connectivity=8)
