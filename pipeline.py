@@ -337,12 +337,40 @@ class DroneDataAugmentor:
                 fail += 1
                 continue
                 
-            # 4. 标签计算
-            yolo_label = self._get_yolo_label(mask_crop, x_offset, y_offset, bg_w, bg_h)
-            if not yolo_label: 
+            # ---- 新增逻辑：对全局图片进行旋转并自适应截取使目标居中 ----
+            from rotate_crop import rotate_and_crop_image
+            
+            # 生成全尺寸 mask，标明物体现在在整个背景图中哪些像素上
+            full_mask = np.zeros((bg_h, bg_w), dtype=np.uint8)
+            full_mask[y_offset:y_offset+h_f, x_offset:x_offset+w_f] = mask_crop
+            
+            # 对贴好前景的整个画面进行随机角度旋转（例如0-360度）
+            angle_full = random.uniform(0, 360)
+            
+            # 这里的截取尺寸默认保持与背景尺寸一致，确保输出图片不小于原背景，且目标位于正中心
+            final_img, final_mask = rotate_and_crop_image(final_img, full_mask, angle_full, (bg_w, bg_h))
+            
+            # 4. 基于全局旋转裁剪后的新掩码直接计算 YOLO 标签
+            coords = cv2.findNonZero(final_mask)
+            if coords is None:
                 print("Warning: 无法生成有效标签，跳过当前样本")
                 fail += 1
                 continue
+                
+            rx, ry, r_w, r_h = cv2.boundingRect(coords)
+            
+            # 计算 YOLO 格式的中心点和宽高的归一化值，针对的新尺寸是 final_img 的宽高
+            curr_h, curr_w = final_img.shape[:2]
+            
+            x_center = (rx + r_w / 2.0) / curr_w
+            y_center = (ry + r_h / 2.0) / curr_h
+            norm_w = r_w / curr_w
+            norm_h = r_h / curr_h
+            
+            x_center, y_center = np.clip([x_center, y_center], 0, 1)
+            norm_w, norm_h = np.clip([norm_w, norm_h], 0, 1)
+            
+            yolo_label = f"{self.class_id} {x_center:.6f} {y_center:.6f} {norm_w:.6f} {norm_h:.6f}"
             
             # 5. 保存输出
             out_name = f"aug_drone_{success_count:06d}"
