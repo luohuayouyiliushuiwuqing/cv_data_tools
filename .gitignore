@@ -143,10 +143,14 @@ cython_debug/
 # vscode
 .vscode/
 
-demo/*
 *.jpg
 *.png
 *.txt
+demo/*
+!demo/coco128/
+!demo/coco128/**
+!demo/assets/
+!demo/assets/**
 models/
 __pycache__/
 .vscode/
