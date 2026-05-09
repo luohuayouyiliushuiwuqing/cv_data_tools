@@ -1,0 +1,22 @@
+{
+    "log": {
+        "dir": "~/.bg_aug_logs",
+        "level": "DEBUG"
+    },
+    "video2img": {
+        "video_format": [
+            ".mp4",
+            ".avi",
+            ".mov",
+            ".mkv",
+            ".flv",
+            ".wmv",
+            ".webm",
+            ".mpg",
+            ".mpeg",
+            ".m4v",
+            ".3gp",
+            ".stream"
+        ]
+    }
+}

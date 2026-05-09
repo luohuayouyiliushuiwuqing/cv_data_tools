@@ -143,5 +143,14 @@ cython_debug/
 # vscode
 .vscode/
 
-./demo/*
 demo/*
+*.jpg
+*.png
+*.txt
+models/
+__pycache__/
+.vscode/
+GEMINI.md
+blurty.py
+export.py
+test_pred.py
